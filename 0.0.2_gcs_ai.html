@@ -12,6 +12,7 @@
       --listening: #22c55e;
       --thinking: #f59e0b;
       --speaking: #a855f7;
+      --danger: #ef4444;
       --text: #f8fafc;
     }
 
@@ -66,8 +67,8 @@
     }
 
     .avatar-svg {
-      width: 124px;
-      height: 124px;
+      width: 118px;
+      height: 118px;
       display: block;
       animation: floatIdle 3.2s ease-in-out infinite;
     }
@@ -106,7 +107,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
       padding: 12px 14px;
-      max-height: 36dvh;
+      max-height: 35dvh;
       overflow-y: auto;
     }
 
@@ -159,10 +160,10 @@
     }
 
     button {
-      padding: 11px 12px;
+      padding: 11px 10px;
       border: none;
       border-radius: 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
       background: var(--accent);
@@ -175,8 +176,61 @@
       border: 1px solid rgba(255, 255, 255, 0.15);
     }
 
+    button.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
     button.full {
       grid-column: span 2;
+    }
+
+    /* หน้าต่างเลือกรายชื่อไฟล์ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: #131c36;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 16px;
+      max-height: 75dvh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      text-align: left;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.95rem;
     }
   </style>
 </head>
@@ -211,18 +265,28 @@
 
   <div class="panel">
     <div class="section-tag" id="sectionText">ยังไม่ได้โหลดข้อมูลขั้นตอน</div>
-    <div class="step-title" id="titleText">กด "โหลดขั้นตอน" เพื่อดึงข้อมูลจากชีต</div>
-    <div class="step-detail" id="detailText">ข้อความที่ได้ยินหรือรายละเอียดขั้นตอนจะแสดงที่นี่</div>
+    <div class="step-title" id="titleText">กด "เลือกไฟล์ขั้นตอน" เพื่อดึงข้อมูล</div>
+    <div class="step-detail" id="detailText">สามารถกดเลือกไฟล์จากรายการ หรือพูดว่า "เปิดไฟล์ [ชื่อไฟล์]" ได้ค่ะ</div>
     <div class="step-note" id="noteText" style="display:none;"></div>
     <div class="ai-reply" id="aiReplyText" style="display:none;"></div>
   </div>
 
   <div class="controls">
-    <button class="full" id="loadBtn">โหลดขั้นตอนจาก Google Sheets</button>
+    <button class="full" id="loadBtn">เลือกไฟล์ขั้นตอนจาก Google Sheets</button>
     <button class="secondary" id="prevBtn">← ข้อก่อนหน้า</button>
     <button id="nextBtn">ข้อถัดไป →</button>
     <button class="secondary" id="speakBtn">อ่านขั้นปัจจุบัน</button>
-    <button id="listenBtn">เริ่มฟังเสียง</button>
+    <button class="danger" id="stopSpeakBtn">⏹ หยุดพูด</button>
+    <button class="full" id="listenBtn">เริ่มฟังเสียง</button>
+  </div>
+
+  <!-- หน้าต่างแสดงรายชื่อไฟล์ -->
+  <div class="modal-backdrop" id="fileModal">
+    <div class="modal-box">
+      <div class="modal-title">เลือกไฟล์ขั้นตอน (หรือพูดชื่อไฟล์ได้เลย)</div>
+      <div class="file-list" id="fileListContainer"></div>
+      <button class="secondary" id="closeModalBtn">ปิดหน้าต่าง</button>
+    </div>
   </div>
 
   <script>
@@ -240,7 +304,10 @@
     const noteText = document.getElementById("noteText");
     const aiReplyText = document.getElementById("aiReplyText");
     const listenBtn = document.getElementById("listenBtn");
+    const fileModal = document.getElementById("fileModal");
+    const fileListContainer = document.getElementById("fileListContainer");
 
+    let availableFiles = [];
     let stepsData = [];
     let glossaryData = [];
     let currentIndex = 0;
@@ -254,6 +321,17 @@
       statusDot.style.background = color;
       statusDot.style.boxShadow = `0 0 12px ${color}`;
       antennaTip.setAttribute("fill", color);
+    }
+
+    function stopSpeaking() {
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      if (keepListening) {
+        startRecognition();
+      } else {
+        setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+      }
     }
 
     function stopListeningMode() {
@@ -309,10 +387,54 @@
       }
     }
 
-    async function loadStepsFromSheet() {
-      setMode("thinking", "กำลังโหลดข้อมูลจากชีต...", "#f59e0b");
+    // 1. ดึงรายชื่อไฟล์ทั้งหมดมาแสดงให้เลือก
+    async function openFileSelector(autoReadList = false) {
+      setMode("thinking", "กำลังดึงรายชื่อไฟล์...", "#f59e0b");
       try {
-        const res = await fetch(APPS_SCRIPT_URL);
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
+        const data = await res.json();
+        availableFiles = data.files || [];
+
+        if (availableFiles.length === 0) {
+          // หาก Apps Script ยังเป็นเวอร์ชันเก่าที่ไม่ส่ง files มา ให้โหลดแบบเดิมทันที
+          await loadSpecificFile("");
+          return;
+        }
+
+        fileListContainer.innerHTML = "";
+        availableFiles.forEach((fileName, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "file-item";
+          btn.textContent = `${idx + 1}. ${fileName}`;
+          btn.onclick = () => {
+            fileModal.style.display = "none";
+            loadSpecificFile(fileName);
+          };
+          fileListContainer.appendChild(btn);
+        });
+
+        fileModal.style.display = "flex";
+        setMode("idle", "กรุณาเลือกไฟล์ขั้นตอน", "#38bdf8");
+
+        if (autoReadList) {
+          const namesText = availableFiles.map((f, i) => `ไฟล์ที่ ${i + 1} ${f}`).join(", ");
+          speakText(`มีไฟล์ให้เลือกดังนี้ค่ะ ${namesText} กรุณาเลือกหรือพูดชื่อไฟล์ที่ต้องการค่ะ`);
+        }
+      } catch (err) {
+        detailText.textContent = `ดึงรายชื่อไฟล์ไม่สำเร็จ: ${err.message}`;
+        setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+      }
+    }
+
+    // 2. โหลดขั้นตอนจากไฟล์ที่เลือก
+    async function loadSpecificFile(fileName) {
+      fileModal.style.display = "none";
+      setMode("thinking", `กำลังโหลด "${fileName || "ขั้นตอน"}"...`, "#f59e0b");
+      try {
+        const url = fileName
+          ? `${APPS_SCRIPT_URL}?action=steps&file=${encodeURIComponent(fileName)}`
+          : APPS_SCRIPT_URL;
+        const res = await fetch(url);
         const data = await res.json();
         stepsData = data.steps || [];
         glossaryData = data.glossary || [];
@@ -322,7 +444,7 @@
           setMode("idle", "โหลดขั้นตอนสำเร็จ", "#38bdf8");
           renderStep(true);
         } else {
-          detailText.textContent = "ไม่พบข้อมูลขั้นตอนในชีต";
+          detailText.textContent = `ไม่พบข้อมูลขั้นตอนในไฟล์ ${fileName}`;
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         }
       } catch (err) {
@@ -361,6 +483,36 @@
     function handleVoiceCommand(text) {
       const cmd = text.trim();
 
+      // คำสั่งหยุดพูด
+      if (cmd.includes("หยุดพูด") || cmd === "หยุด" || cmd.includes("เงียบ")) {
+        stopSpeaking();
+        return;
+      }
+
+      // คำสั่งขอดูรายชื่อไฟล์
+      if (cmd.includes("เลือกไฟล์") || cmd.includes("รายชื่อไฟล์") || cmd.includes("มีไฟล์อะไรบ้าง")) {
+        openFileSelector(true);
+        return;
+      }
+
+      // ตรวจสอบว่าพูดชื่อไฟล์ที่มีในรายการหรือไม่
+      if (availableFiles.length > 0) {
+        const matchedFile = availableFiles.find(f => cmd.toLowerCase().includes(f.toLowerCase()));
+        if (matchedFile) {
+          loadSpecificFile(matchedFile);
+          return;
+        }
+        // รองรับพูดว่า "ไฟล์ที่ 1", "ไฟล์ที่ 2"
+        const numMatch = cmd.match(/ไฟล์(?:ที่)?\s*(\d+)/);
+        if (numMatch) {
+          const idx = parseInt(numMatch[1], 10) - 1;
+          if (availableFiles[idx]) {
+            loadSpecificFile(availableFiles[idx]);
+            return;
+          }
+        }
+      }
+
       if (cmd.includes("ถัดไป") || cmd.includes("เสร็จ") || cmd.includes("ไปต่อ")) {
         if (currentIndex < stepsData.length - 1) {
           currentIndex++;
@@ -395,7 +547,6 @@
         return;
       }
 
-      // ถ้าไม่ตรงคำสั่งควบคุม ให้ส่งไปคุยกับ Gemini AI
       askGeminiAI(cmd);
     }
 
@@ -453,7 +604,8 @@
       } catch (e) {}
     }
 
-    document.getElementById("loadBtn").addEventListener("click", loadStepsFromSheet);
+    document.getElementById("loadBtn").addEventListener("click", () => openFileSelector(false));
+    document.getElementById("closeModalBtn").addEventListener("click", () => { fileModal.style.display = "none"; });
     document.getElementById("prevBtn").addEventListener("click", () => {
       if (currentIndex > 0) {
         currentIndex--;
@@ -467,6 +619,7 @@
       }
     });
     document.getElementById("speakBtn").addEventListener("click", () => renderStep(true));
+    document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
     listenBtn.addEventListener("click", function () {
       keepListening = !keepListening;
       this.textContent = keepListening ? "หยุดฟังเสียง" : "เริ่มฟังเสียง";
