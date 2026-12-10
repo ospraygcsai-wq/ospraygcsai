@@ -108,7 +108,6 @@
       100% { transform: scaleY(1.35); }
     }
 
-    /* ขยายพื้นที่แสดงรายละเอียดขั้นตอนให้กว้างและสูงขึ้น */
     .panel {
       width: 100%;
       max-width: 540px;
@@ -272,7 +271,6 @@
       font-size: 0.95rem;
     }
 
-    /* หน้าต่างดูรูปเต็มจอ รองรับถ่างนิ้วซูม + ลากเลื่อน */
     .lightbox-backdrop {
       position: fixed;
       inset: 0;
@@ -372,7 +370,7 @@
   </div>
 
   <div class="panel">
-    <div class="section-tag" id="sectionText">โฟลเดอร์: Work_process</div>
+    <div class="section-tag" id="sectionText">โฟลเดอร์: Work_process (FileList)</div>
     <div class="step-title" id="titleText">กด "เลือกไฟล์ขั้นตอน" เพื่อดูรายการไฟล์</div>
     <div class="step-detail" id="detailText">สามารถแตะเลือกชื่อไฟล์ หรือพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้ทันทีค่ะ</div>
     <img class="step-image" id="stepImage" alt="ภาพประกอบขั้นตอน" style="display:none;" title="แตะเพื่อดูภาพเต็มจอ" />
@@ -387,19 +385,18 @@
     <button id="nextBtn">ข้อถัดไป →</button>
     <button class="secondary" id="speakBtn">อ่านขั้นปัจจุบัน</button>
     <button class="danger" id="stopSpeakBtn">⏹ หยุดพูด</button>
-    <button class="full" id="listenBtn">เริ่มฟังเสียง</button>
+    <button class="full" id="listenBtn">กดเพื่อพูดกับ AI / สั่งงาน</button>
   </div>
 
   <div class="modal-backdrop" id="fileModal">
     <div class="modal-box">
-      <div class="modal-title">เลือกไฟล์ในโฟลเดอร์ Work_process</div>
-      <div class="modal-hint">แตะเลือกชื่อไฟล์ หรือเปิดไมค์แล้วพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้เลยค่ะ</div>
+      <div class="modal-title">เลือกไฟล์จาก FileList</div>
+      <div class="modal-hint">แตะเลือกชื่อไฟล์ หรือกดปุ่มฟังเสียงแล้วพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้เลยค่ะ</div>
       <div class="file-list" id="fileListContainer"></div>
       <button class="secondary" id="closeModalBtn">ปิดหน้าต่าง</button>
     </div>
   </div>
 
-  <!-- หน้าต่างดูรูปภาพเต็มจอ (รองรับ Pinch-to-Zoom 2 นิ้ว + ลากเลื่อน) -->
   <div class="lightbox-backdrop" id="lightboxModal">
     <div class="lightbox-header">
       <span class="zoom-badge" id="zoomLevelBadge">1.0x</span>
@@ -415,7 +412,7 @@
   </div>
 
   <script>
-    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz6itw46gUp3P313xkdvcL9Ch59uF8D3jmDAed8uWZvUuU25pXV81zb8eIDc5brFKZsAw/exec";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqPWX_F9Lk8JgNtxbxxBTojW9h98hrelIwNFbv93SnkKTDdgpIOImXxwdPdXb2ux-A/exec";
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const statusText = document.getElementById("statusText");
@@ -446,15 +443,13 @@
     let glossaryData = [];
     let currentIndex = 0;
 
-    // ตัวแปรควบคุมการรู้จำเสียงให้เสถียรบน Android
+    // ควบคุมไมค์แบบไม่วนลูปเปิด-ปิดถี่ๆ บน Android
     let recognition = null;
-    let keepListening = false;
     let isRecognizing = false;
     let isSpeakingNow = false;
     let isProcessingAI = false;
-    let restartTimer = null;
 
-    // ตัวแปรควบคุม Pinch-to-Zoom และ Pan
+    // ตัวแปร Pinch-to-Zoom และ Pan
     let scale = 1;
     let posX = 0;
     let posY = 0;
@@ -555,54 +550,32 @@
       antennaTip.setAttribute("fill", color);
     }
 
-    function clearRestartTimer() {
-      if (restartTimer) {
-        clearTimeout(restartTimer);
-        restartTimer = null;
-      }
-    }
-
-    function scheduleRecognitionRestart(delayMs = 350) {
-      clearRestartTimer();
-      if (!keepListening || isSpeakingNow || isProcessingAI || isRecognizing) return;
-      restartTimer = setTimeout(() => {
-        startRecognition();
-      }, delayMs);
-    }
-
     function stopSpeaking() {
       isSpeakingNow = false;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
-      if (keepListening) {
-        scheduleRecognitionRestart(250);
-      } else {
+      if (!isRecognizing && !isProcessingAI) {
         setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
     }
 
-    function stopListeningMode() {
-      keepListening = false;
-      clearRestartTimer();
-      listenBtn.textContent = "เริ่มฟังเสียง";
-      if (recognition) {
+    function stopListeningNow() {
+      if (recognition && isRecognizing) {
         try { recognition.abort(); } catch (e) {}
       }
       isRecognizing = false;
-      setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+      listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+      if (!isSpeakingNow && !isProcessingAI) {
+        setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+      }
     }
 
     function speakText(text) {
       if (!("speechSynthesis" in window) || !text) return;
-      clearRestartTimer();
+      stopListeningNow();
       window.speechSynthesis.cancel();
       isSpeakingNow = true;
-
-      if (recognition && isRecognizing) {
-        try { recognition.abort(); } catch (e) {}
-        isRecognizing = false;
-      }
 
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "th-TH";
@@ -615,9 +588,7 @@
 
       const finishSpeech = () => {
         isSpeakingNow = false;
-        if (keepListening && !isProcessingAI) {
-          scheduleRecognitionRestart(350);
-        } else if (!isProcessingAI) {
+        if (!isRecognizing && !isProcessingAI) {
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         }
       };
@@ -661,7 +632,7 @@
     }
 
     async function openFileSelector(autoReadList = false) {
-      setMode("thinking", "กำลังดึงรายชื่อไฟล์...", "#f59e0b");
+      setMode("thinking", "กำลังอ่าน FileList...", "#f59e0b");
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
         const data = await res.json();
@@ -675,7 +646,7 @@
         availableFiles = data.files || [];
 
         if (availableFiles.length === 0) {
-          detailText.textContent = "ไม่พบไฟล์ Google Sheets ในโฟลเดอร์ Work_process ค่ะ";
+          detailText.textContent = "ไม่พบรายการไฟล์ใน FileList ค่ะ";
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
           return;
         }
@@ -697,10 +668,10 @@
 
         if (autoReadList) {
           const namesText = availableFiles.map((f, i) => `ไฟล์ที่ ${i + 1} ${f.name}`).join(", ");
-          speakText(`ในโฟลเดอร์มี ${availableFiles.length} ไฟล์ค่ะ คือ ${namesText} กรุณาพูดชื่อไฟล์หรือหมายเลขไฟล์ที่ต้องการค่ะ`);
+          speakText(`มี ${availableFiles.length} ไฟล์ค่ะ คือ ${namesText}`);
         }
       } catch (err) {
-        detailText.textContent = `ดึงรายชื่อไฟล์ไม่สำเร็จ: ${err.message}`;
+        detailText.textContent = `อ่าน FileList ไม่สำเร็จ: ${err.message}`;
         setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
     }
@@ -709,7 +680,8 @@
       fileModal.style.display = "none";
       setMode("thinking", `กำลังโหลด "${fileObj.name}"...`, "#f59e0b");
       try {
-        const url = `${APPS_SCRIPT_URL}?action=steps&fileId=${encodeURIComponent(fileObj.id)}`;
+        const subParam = encodeURIComponent(fileObj.subfolder || fileObj.name || "");
+        const url = `${APPS_SCRIPT_URL}?action=steps&fileId=${encodeURIComponent(fileObj.id)}&subfolder=${subParam}`;
         const res = await fetch(url);
         const data = await res.json();
 
@@ -761,7 +733,6 @@
 
     async function askGeminiAI(userText) {
       isProcessingAI = true;
-      clearRestartTimer();
       setMode("thinking", "AI กำลังคิดคำตอบ...", "#f59e0b");
       aiReplyText.style.display = "block";
       aiReplyText.textContent = `คุณ: "${userText}"\nAI: กำลังคิดคำตอบ...`;
@@ -785,15 +756,14 @@
       } catch (err) {
         aiReplyText.textContent = `คุณ: "${userText}"\nAI: คุยกับ AI ไม่สำเร็จ (${err.message})`;
         isProcessingAI = false;
-        if (keepListening) scheduleRecognitionRestart(400);
-        else setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+        setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
     }
 
     async function handleVoiceCommand(text) {
       const cmd = text.trim();
       if (!cmd) {
-        if (keepListening) scheduleRecognitionRestart(350);
+        setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         return;
       }
 
@@ -817,20 +787,15 @@
         return;
       }
 
-      if (cmd.startsWith("เปิด") || cmd.startsWith("เลือก") || cmd.startsWith("โหลด") || fileModal.style.display === "flex") {
-        if (availableFiles.length === 0) {
-          try {
-            const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
-            const data = await res.json();
-            availableFiles = data.files || [];
-          } catch (e) {}
-        }
-        const matched = findFileFromSpeech(cmd);
-        if (matched) {
-          await loadFileById(matched);
-          return;
-        }
-      } else if (availableFiles.length > 0) {
+      if (availableFiles.length === 0 && (cmd.startsWith("เปิด") || cmd.startsWith("เลือก") || cmd.startsWith("โหลด") || /ไฟล์(?:ที่)?\s*\d+/.test(cmd))) {
+        try {
+          const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
+          const data = await res.json();
+          availableFiles = data.files || [];
+        } catch (e) {}
+      }
+
+      if (availableFiles.length > 0) {
         const matched = findFileFromSpeech(cmd);
         if (matched) {
           await loadFileById(matched);
@@ -875,75 +840,86 @@
       askGeminiAI(cmd);
     }
 
-    function startRecognition() {
+    function startSingleListen() {
       if (!SpeechRecognition) {
         aiReplyText.style.display = "block";
         aiReplyText.textContent = "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียง แนะนำให้เปิดผ่าน Google Chrome";
-        stopListeningMode();
         return;
       }
 
       if (!window.isSecureContext) {
         aiReplyText.style.display = "block";
         aiReplyText.textContent = "ไมโครโฟนถูกบล็อกเพราะไม่ได้เปิดผ่าน HTTPS กรุณาเปิดผ่านลิงก์ GitHub Pages ค่ะ";
-        stopListeningMode();
         return;
       }
 
-      if (isRecognizing || isSpeakingNow || isProcessingAI || !keepListening) return;
-
-      if (!recognition) {
-        recognition = new SpeechRecognition();
-        recognition.lang = "th-TH";
-        recognition.interimResults = false;
-        recognition.continuous = false;
-
-        recognition.onstart = () => {
-          isRecognizing = true;
-          setMode("listening", "กำลังฟังเสียงอยู่...", "#22c55e");
-        };
-
-        recognition.onresult = (event) => {
-          isRecognizing = false;
-          const transcript = event.results[0][0].transcript;
-          handleVoiceCommand(transcript);
-        };
-
-        recognition.onerror = (event) => {
-          isRecognizing = false;
-          if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-            aiReplyText.style.display = "block";
-            aiReplyText.textContent = "ไม่ได้รับอนุญาตใช้ไมโครโฟน กรุณาเปิดสิทธิ์ไมค์ใน Chrome > Site settings > Microphone ค่ะ";
-            stopListeningMode();
-          } else if (event.error === "audio-capture") {
-            aiReplyText.style.display = "block";
-            aiReplyText.textContent = "ไม่พบไมโครโฟน หรือไมโครโฟนกำลังถูกแอปอื่นใช้งานอยู่ค่ะ";
-            stopListeningMode();
-          } else if (event.error === "no-speech" || event.error === "aborted" || event.error === "network") {
-            if (keepListening && !isSpeakingNow && !isProcessingAI) {
-              scheduleRecognitionRestart(450);
-            }
-          } else {
-            aiReplyText.style.display = "block";
-            aiReplyText.textContent = `แจ้งเตือนไมโครโฟน: ${event.error}`;
-          }
-        };
-
-        recognition.onend = () => {
-          isRecognizing = false;
-          if (keepListening && !isSpeakingNow && !isProcessingAI) {
-            scheduleRecognitionRestart(450);
-          } else if (!keepListening && !isSpeakingNow && !isProcessingAI) {
-            setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
-          }
-        };
+      // ถ้ากำลังพูดอยู่ ให้หยุดพูดก่อนเริ่มฟัง
+      if (isSpeakingNow && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        isSpeakingNow = false;
       }
+
+      if (isRecognizing) {
+        stopListeningNow();
+        return;
+      }
+
+      recognition = new SpeechRecognition();
+      recognition.lang = "th-TH";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        isRecognizing = true;
+        listenBtn.textContent = "กำลังฟัง... (แตะเพื่อยกเลิก)";
+        setMode("listening", "กำลังฟังเสียงอยู่...", "#22c55e");
+      };
+
+      recognition.onresult = (event) => {
+        isRecognizing = false;
+        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        const transcript = event.results[0][0].transcript;
+        handleVoiceCommand(transcript);
+      };
+
+      recognition.onerror = (event) => {
+        isRecognizing = false;
+        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+
+        if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+          aiReplyText.style.display = "block";
+          aiReplyText.textContent = "ไม่ได้รับอนุญาตใช้ไมโครโฟน กรุณาเปิดสิทธิ์ไมค์ใน Chrome > Site settings > Microphone ค่ะ";
+          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+        } else if (event.error === "audio-capture") {
+          aiReplyText.style.display = "block";
+          aiReplyText.textContent = "ไม่พบไมโครโฟน หรือไมโครโฟนกำลังถูกแอปอื่นใช้งานอยู่ค่ะ";
+          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+        } else if (event.error === "no-speech") {
+          aiReplyText.style.display = "block";
+          aiReplyText.textContent = "ไม่ได้ยินเสียงพูด กดปุ่มฟังเสียงอีกครั้งเมื่อพร้อมพูดได้เลยค่ะ";
+          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+        } else if (event.error !== "aborted") {
+          aiReplyText.style.display = "block";
+          aiReplyText.textContent = `แจ้งเตือนไมโครโฟน: ${event.error}`;
+          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+        }
+      };
+
+      recognition.onend = () => {
+        isRecognizing = false;
+        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        if (!isSpeakingNow && !isProcessingAI) {
+          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+        }
+      };
 
       try {
         recognition.start();
       } catch (e) {
         isRecognizing = false;
-        scheduleRecognitionRestart(500);
+        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
     }
 
@@ -967,15 +943,7 @@
     });
     document.getElementById("speakBtn").addEventListener("click", () => renderStep(true));
     document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
-    listenBtn.addEventListener("click", function () {
-      keepListening = !keepListening;
-      this.textContent = keepListening ? "หยุดฟังเสียง" : "เริ่มฟังเสียง";
-      if (keepListening) {
-        startRecognition();
-      } else {
-        stopListeningMode();
-      }
-    });
+    listenBtn.addEventListener("click", startSingleListen);
   </script>
 </body>
 </html>
