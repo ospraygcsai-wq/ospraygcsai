@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>AI Desk Buddy - Step Runner</title>
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@lottiefiles/dotlottie-wc/+esm"></script>
   <style>
     :root {
       --bg: #0b1020;
@@ -72,18 +73,71 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      width: 96px;
+      height: 96px;
+      position: relative;
+    }
+
+    dotlottie-wc.lottie-player {
+      display: none;
+      width: 96px;
+      height: 96px;
+    }
+
+    body.has-lottie dotlottie-wc.lottie-player {
+      display: block;
+    }
+
+    body.has-lottie .avatar-svg {
+      display: none;
     }
 
     .avatar-svg {
-      width: 84px;
-      height: 84px;
+      width: 92px;
+      height: 92px;
       display: block;
+      overflow: visible;
+    }
+
+    /* สถานะ 1: IDLE (ลอยเบาๆ + กะพริบตา) */
+    .idle .avatar-svg {
       animation: floatIdle 3.2s ease-in-out infinite;
     }
 
-    @keyframes floatIdle {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-4px); }
+    /* สถานะ 2: LISTENING (เอียงรับฟัง + วงแหวนเสียงขยายออก) */
+    .listening .avatar-svg {
+      animation: listenTilt 1.3s ease-in-out infinite;
+    }
+
+    .listen-wave {
+      opacity: 0;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .listening .listen-wave {
+      animation: wavePulse 1.3s ease-out infinite;
+    }
+
+    /* สถานะ 3: THINKING (เอียงหัวคิด + เฟือง/จุดหมุน) */
+    .thinking .avatar-svg {
+      animation: thinkBob 1.1s ease-in-out infinite;
+    }
+
+    .think-gear {
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: 0;
+    }
+
+    .thinking .think-gear {
+      opacity: 1;
+      animation: spinGear 1.6s linear infinite;
+    }
+
+    /* สถานะ 4: SPEAKING (ขยับปาก + กระเด้งเบาๆ ตามจังหวะพูด) */
+    .speaking .avatar-svg {
+      animation: speakBounce 0.45s ease-in-out infinite alternate;
     }
 
     .eye {
@@ -92,20 +146,50 @@
       animation: blink 4.5s infinite;
     }
 
+    .speaking .mouth {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: talk 0.24s infinite alternate;
+    }
+
+    @keyframes floatIdle {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1deg); }
+    }
+
+    @keyframes listenTilt {
+      0%, 100% { transform: translateY(0px) rotate(-5deg); }
+      50% { transform: translateY(-3px) rotate(4deg); }
+    }
+
+    @keyframes wavePulse {
+      0% { opacity: 0.85; transform: scale(0.85); }
+      100% { opacity: 0; transform: scale(1.45); }
+    }
+
+    @keyframes thinkBob {
+      0%, 100% { transform: translateY(0px) rotate(6deg); }
+      50% { transform: translateY(-4px) rotate(11deg); }
+    }
+
+    @keyframes spinGear {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes speakBounce {
+      0% { transform: translateY(0px) scale(1); }
+      100% { transform: translateY(-3px) scale(1.03); }
+    }
+
     @keyframes blink {
       0%, 94%, 100% { transform: scaleY(1); }
       97% { transform: scaleY(0.08); }
     }
 
-    .speaking .mouth {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: talk 0.28s infinite alternate;
-    }
-
     @keyframes talk {
-      0% { transform: scaleY(0.45); }
-      100% { transform: scaleY(1.35); }
+      0% { transform: scaleY(0.4); }
+      100% { transform: scaleY(1.45); }
     }
 
     .panel {
@@ -113,7 +197,7 @@
       max-width: 540px;
       flex: 1 1 auto;
       min-height: 36dvh;
-      max-height: 56dvh;
+      max-height: 55dvh;
       background: rgba(19, 28, 54, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
@@ -197,7 +281,7 @@
       padding: 10px 10px;
       border: none;
       border-radius: 12px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
       background: var(--accent);
@@ -349,8 +433,15 @@
     <div class="status-badge" id="stepCounter">ขั้นตอน: 0 / 0</div>
   </div>
 
-  <div class="avatar-wrap" id="avatarStage">
+  <div class="avatar-wrap idle" id="avatarStage">
+    <dotlottie-wc class="lottie-player" id="lottiePlayer" autoplay loop></dotlottie-wc>
+
     <svg class="avatar-svg" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+      <circle class="listen-wave" cx="120" cy="120" r="105" fill="none" stroke="#22c55e" stroke-width="5" />
+      <g class="think-gear" transform="translate(188, 34)">
+        <circle cx="0" cy="0" r="16" fill="none" stroke="#f59e0b" stroke-width="5" stroke-dasharray="7 5" />
+        <circle cx="0" cy="0" r="6" fill="#f59e0b" />
+      </g>
       <line x1="120" y1="24" x2="120" y2="54" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
       <circle id="antennaTip" cx="120" cy="20" r="10" fill="#38bdf8" />
       <rect x="42" y="54" width="156" height="136" rx="44" fill="#e2e8f0" stroke="#94a3b8" stroke-width="5" />
@@ -372,7 +463,7 @@
   <div class="panel">
     <div class="section-tag" id="sectionText">โฟลเดอร์: Work_process (FileList)</div>
     <div class="step-title" id="titleText">กด "เลือกไฟล์ขั้นตอน" เพื่อดูรายการไฟล์</div>
-    <div class="step-detail" id="detailText">สามารถแตะเลือกชื่อไฟล์ หรือพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้ทันทีค่ะ</div>
+    <div class="step-detail" id="detailText">พูดชื่อไฟล์ คำคีย์เวิร์ดในคอลัมน์ C สั่งดูรายชื่อไฟล์ หรือคุยเรื่องทั่วไปกับ AI ได้เลยค่ะ</div>
     <img class="step-image" id="stepImage" alt="ภาพประกอบขั้นตอน" style="display:none;" title="แตะเพื่อดูภาพเต็มจอ" />
     <div class="zoom-hint" id="zoomHint" style="display:none;">แตะที่รูปเพื่อขยาย และใช้นิ้วถ่างซูมได้</div>
     <div class="step-note" id="noteText" style="display:none;"></div>
@@ -385,13 +476,14 @@
     <button id="nextBtn">ข้อถัดไป →</button>
     <button class="secondary" id="speakBtn">อ่านขั้นปัจจุบัน</button>
     <button class="danger" id="stopSpeakBtn">⏹ หยุดพูด</button>
-    <button class="full" id="listenBtn">กดเพื่อพูดกับ AI / สั่งงาน</button>
+    <button id="listenBtn">เริ่มฟังเสียง</button>
+    <button class="secondary" id="autoLoopBtn">ต่อไมค์อัตโนมัติ: ปิด</button>
   </div>
 
   <div class="modal-backdrop" id="fileModal">
     <div class="modal-box">
       <div class="modal-title">เลือกไฟล์จาก FileList</div>
-      <div class="modal-hint">แตะเลือกชื่อไฟล์ หรือกดปุ่มฟังเสียงแล้วพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้เลยค่ะ</div>
+      <div class="modal-hint">แตะเลือกชื่อไฟล์ หรือพูดชื่อไฟล์ / คีย์เวิร์ดได้เลยค่ะ</div>
       <div class="file-list" id="fileListContainer"></div>
       <button class="secondary" id="closeModalBtn">ปิดหน้าต่าง</button>
     </div>
@@ -414,11 +506,20 @@
   <script>
     const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzqPWX_F9Lk8JgNtxbxxBTojW9h98hrelIwNFbv93SnkKTDdgpIOImXxwdPdXb2ux-A/exec";
 
+    // ใส่ลิงก์ .lottie หรือ .json ของแต่ละสถานะที่นี่ (ถ้าเว้นว่างไว้ จะใช้ตัวละคร SVG เคลื่อนไหวแทน)
+    const LOTTIE_URLS = {
+      idle: "",
+      listening: "",
+      thinking: "",
+      speaking: ""
+    };
+
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const statusText = document.getElementById("statusText");
     const statusDot = document.getElementById("statusDot");
     const antennaTip = document.getElementById("antennaTip");
     const avatarStage = document.getElementById("avatarStage");
+    const lottiePlayer = document.getElementById("lottiePlayer");
     const stepCounter = document.getElementById("stepCounter");
     const sectionText = document.getElementById("sectionText");
     const titleText = document.getElementById("titleText");
@@ -428,6 +529,7 @@
     const noteText = document.getElementById("noteText");
     const aiReplyText = document.getElementById("aiReplyText");
     const listenBtn = document.getElementById("listenBtn");
+    const autoLoopBtn = document.getElementById("autoLoopBtn");
     const fileModal = document.getElementById("fileModal");
     const fileListContainer = document.getElementById("fileListContainer");
 
@@ -442,22 +544,19 @@
     let stepsData = [];
     let glossaryData = [];
     let currentIndex = 0;
+    let chatHistory = [];
 
-    // ควบคุมไมค์แบบไม่วนลูปเปิด-ปิดถี่ๆ บน Android
     let recognition = null;
     let isRecognizing = false;
     let isSpeakingNow = false;
     let isProcessingAI = false;
+    let autoReopenAfterSpeak = false;
+    let restartTimer = null;
 
-    // ตัวแปร Pinch-to-Zoom และ Pan
-    let scale = 1;
-    let posX = 0;
-    let posY = 0;
-    let initialPinchDist = null;
-    let initialScale = 1;
-    let lastPanX = null;
-    let lastPanY = null;
-    let lastTapTime = 0;
+    // Pinch-to-Zoom & Pan
+    let scale = 1, posX = 0, posY = 0;
+    let initialPinchDist = null, initialScale = 1;
+    let lastPanX = null, lastPanY = null, lastTapTime = 0;
 
     function applyTransform() {
       lightboxImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
@@ -465,9 +564,7 @@
     }
 
     function resetZoom() {
-      scale = 1;
-      posX = 0;
-      posY = 0;
+      scale = 1; posX = 0; posY = 0;
       applyTransform();
     }
 
@@ -486,26 +583,20 @@
     }
 
     function getTouchDistance(t1, t2) {
-      const dx = t1.clientX - t2.clientX;
-      const dy = t1.clientY - t2.clientY;
-      return Math.hypot(dx, dy);
+      return Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
     }
 
     lightboxViewport.addEventListener("touchstart", (e) => {
       if (e.touches.length === 2) {
         initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
         initialScale = scale;
-        lastPanX = null;
-        lastPanY = null;
+        lastPanX = null; lastPanY = null;
       } else if (e.touches.length === 1) {
         const now = Date.now();
         if (now - lastTapTime < 280) {
-          if (scale > 1) {
-            resetZoom();
-          } else {
-            scale = 2.2;
-            applyTransform();
-          }
+          scale = scale > 1 ? 1 : 2.2;
+          if (scale === 1) { posX = 0; posY = 0; }
+          applyTransform();
         }
         lastTapTime = now;
         lastPanX = e.touches[0].clientX - posX;
@@ -517,12 +608,8 @@
       e.preventDefault();
       if (e.touches.length === 2 && initialPinchDist) {
         const dist = getTouchDistance(e.touches[0], e.touches[1]);
-        const nextScale = Math.min(4, Math.max(1, initialScale * (dist / initialPinchDist)));
-        scale = nextScale;
-        if (scale === 1) {
-          posX = 0;
-          posY = 0;
-        }
+        scale = Math.min(4, Math.max(1, initialScale * (dist / initialPinchDist)));
+        if (scale === 1) { posX = 0; posY = 0; }
         applyTransform();
       } else if (e.touches.length === 1 && scale > 1 && lastPanX !== null) {
         posX = e.touches[0].clientX - lastPanX;
@@ -532,25 +619,41 @@
     }, { passive: false });
 
     lightboxViewport.addEventListener("touchend", (e) => {
-      if (e.touches.length < 2) {
-        initialPinchDist = null;
-      }
-      if (e.touches.length === 0) {
-        lastPanX = null;
-        lastPanY = null;
-      }
+      if (e.touches.length < 2) initialPinchDist = null;
+      if (e.touches.length === 0) { lastPanX = null; lastPanY = null; }
     });
 
+    function updateAvatarByMode(mode) {
+      avatarStage.className = `avatar-wrap ${mode}`;
+      const lottieUrl = LOTTIE_URLS[mode] || LOTTIE_URLS.idle;
+      if (lottieUrl) {
+        document.body.classList.add("has-lottie");
+        if (lottiePlayer.getAttribute("src") !== lottieUrl) {
+          lottiePlayer.setAttribute("src", lottieUrl);
+        }
+      } else {
+        document.body.classList.remove("has-lottie");
+      }
+    }
+
     function setMode(mode, label, color) {
-      document.body.className = mode;
-      avatarStage.className = mode;
+      document.body.className = document.body.className.replace(/\b(idle|listening|thinking|speaking)\b/g, "").trim() + ` ${mode}`;
+      updateAvatarByMode(mode);
       statusText.textContent = label;
       statusDot.style.background = color;
       statusDot.style.boxShadow = `0 0 12px ${color}`;
       antennaTip.setAttribute("fill", color);
     }
 
+    function clearRestartTimer() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
+    }
+
     function stopSpeaking() {
+      clearRestartTimer();
       isSpeakingNow = false;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
@@ -561,11 +664,12 @@
     }
 
     function stopListeningNow() {
+      clearRestartTimer();
       if (recognition && isRecognizing) {
         try { recognition.abort(); } catch (e) {}
       }
       isRecognizing = false;
-      listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+      listenBtn.textContent = "เริ่มฟังเสียง";
       if (!isSpeakingNow && !isProcessingAI) {
         setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
@@ -588,7 +692,12 @@
 
       const finishSpeech = () => {
         isSpeakingNow = false;
-        if (!isRecognizing && !isProcessingAI) {
+        if (autoReopenAfterSpeak && !isProcessingAI && !isRecognizing) {
+          clearRestartTimer();
+          restartTimer = setTimeout(() => {
+            startSingleListen(true);
+          }, 550);
+        } else if (!isRecognizing && !isProcessingAI) {
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         }
       };
@@ -631,19 +740,20 @@
       }
     }
 
+    async function ensureFileListLoaded() {
+      if (availableFiles.length > 0) return availableFiles;
+      const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+      availableFiles = data.files || [];
+      return availableFiles;
+    }
+
     async function openFileSelector(autoReadList = false) {
       setMode("thinking", "กำลังอ่าน FileList...", "#f59e0b");
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
-        const data = await res.json();
-
-        if (data.error) {
-          detailText.textContent = data.error;
-          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
-          return;
-        }
-
-        availableFiles = data.files || [];
+        availableFiles = [];
+        await ensureFileListLoaded();
 
         if (availableFiles.length === 0) {
           detailText.textContent = "ไม่พบรายการไฟล์ใน FileList ค่ะ";
@@ -655,7 +765,8 @@
         availableFiles.forEach((fileObj, idx) => {
           const btn = document.createElement("button");
           btn.className = "file-item";
-          btn.textContent = `${idx + 1}. ${fileObj.name}`;
+          const kwHint = fileObj.keywords && fileObj.keywords.length ? ` (${fileObj.keywords.join(", ")})` : "";
+          btn.textContent = `${idx + 1}. ${fileObj.name}${kwHint}`;
           btn.onclick = () => {
             fileModal.style.display = "none";
             loadFileById(fileObj);
@@ -709,23 +820,30 @@
       }
     }
 
-    function findFileFromSpeech(cmd) {
+    // จับคู่ไฟล์จากชื่อไฟล์ หรือคำพูด/คีย์เวิร์ดในคอลัมน์ C (คั่นด้วยจุลภาค)
+    function findFileByKeywordsOrName(cmd) {
       if (!availableFiles.length) return null;
-      const lowerCmd = cmd.toLowerCase().replace(/\s+/g, "");
+      const lowerCmd = cmd.toLowerCase();
+      const compactCmd = lowerCmd.replace(/\s+/g, "");
 
+      // 1. ระบุหมายเลข เช่น "ไฟล์ที่ 1"
       const numMatch = cmd.match(/(?:ไฟล์|อัน|ข้อ|รายการ)(?:ที่)?\s*(\d+)/);
       if (numMatch) {
         const idx = parseInt(numMatch[1], 10) - 1;
         if (availableFiles[idx]) return availableFiles[idx];
       }
 
-      const cleaned = lowerCmd.replace(/^(เปิดไฟล์|เลือกไฟล์|เปิด|เลือก|โหลดไฟล์|โหลด)/, "");
-      if (cleaned.length >= 2) {
-        const exactOrSub = availableFiles.find(f => {
-          const fname = f.name.toLowerCase().replace(/\s+/g, "");
-          return fname.includes(cleaned) || cleaned.includes(fname);
-        });
-        if (exactOrSub) return exactOrSub;
+      // 2. ตรวจคำคีย์เวิร์ดในคอลัมน์ C และชื่อไฟล์
+      for (const f of availableFiles) {
+        const candidates = [f.name, ...(f.keywords || [])];
+        for (const cand of candidates) {
+          const cLower = String(cand || "").trim().toLowerCase();
+          if (!cLower) continue;
+          const cCompact = cLower.replace(/\s+/g, "");
+          if (lowerCmd.includes(cLower) || compactCmd.includes(cCompact)) {
+            return f;
+          }
+        }
       }
 
       return null;
@@ -737,6 +855,10 @@
       aiReplyText.style.display = "block";
       aiReplyText.textContent = `คุณ: "${userText}"\nAI: กำลังคิดคำตอบ...`;
 
+      try {
+        await ensureFileListLoaded();
+      } catch (e) {}
+
       const currentStep = stepsData[currentIndex];
       const contextStr = currentStep
         ? `ไฟล์ "${currentFileName}" ข้อ ${currentIndex + 1}: ${currentStep.title} - ${currentStep.detail} (หมายเหตุ: ${currentStep.note || "ไม่มี"})`
@@ -746,12 +868,39 @@
         const res = await fetch(APPS_SCRIPT_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ message: userText, context: contextStr })
+          body: JSON.stringify({
+            message: userText,
+            context: contextStr,
+            history: chatHistory,
+            fileCatalog: availableFiles
+          })
         });
         const data = await res.json();
         const reply = data.reply || "ไม่ได้รับคำตอบจาก AI";
+
+        chatHistory.push({ role: "user", text: userText });
+        chatHistory.push({ role: "assistant", text: reply });
+        if (chatHistory.length > 8) chatHistory = chatHistory.slice(-8);
+
         aiReplyText.textContent = `คุณ: "${userText}"\nAI: ${reply}`;
         isProcessingAI = false;
+
+        if (data.action && data.action.type === "list_files") {
+          await openFileSelector(true);
+          return;
+        }
+
+        if (data.action && data.action.type === "open_file" && data.action.targetName) {
+          const targetLower = data.action.targetName.toLowerCase();
+          const found = availableFiles.find(f =>
+            f.name.toLowerCase().includes(targetLower) || targetLower.includes(f.name.toLowerCase())
+          );
+          if (found) {
+            await loadFileById(found);
+            return;
+          }
+        }
+
         speakText(reply);
       } catch (err) {
         aiReplyText.textContent = `คุณ: "${userText}"\nAI: คุยกับ AI ไม่สำเร็จ (${err.message})`;
@@ -782,28 +931,7 @@
         return;
       }
 
-      if (cmd.includes("เลือกไฟล์") || cmd.includes("รายชื่อไฟล์") || cmd.includes("มีไฟล์อะไรบ้าง") || cmd.includes("ดูไฟล์")) {
-        await openFileSelector(true);
-        return;
-      }
-
-      if (availableFiles.length === 0 && (cmd.startsWith("เปิด") || cmd.startsWith("เลือก") || cmd.startsWith("โหลด") || /ไฟล์(?:ที่)?\s*\d+/.test(cmd))) {
-        try {
-          const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
-          const data = await res.json();
-          availableFiles = data.files || [];
-        } catch (e) {}
-      }
-
-      if (availableFiles.length > 0) {
-        const matched = findFileFromSpeech(cmd);
-        if (matched) {
-          await loadFileById(matched);
-          return;
-        }
-      }
-
-      if (cmd.includes("ถัดไป") || cmd.includes("เสร็จ") || cmd.includes("ไปต่อ")) {
+      if (cmd.includes("ถัดไป") || cmd.includes("เสร็จแล้ว") || cmd.includes("ไปต่อ")) {
         if (currentIndex < stepsData.length - 1) {
           currentIndex++;
           renderStep(true);
@@ -828,6 +956,22 @@
         return;
       }
 
+      // ตรวจสอบคำสั่งขอดูรายชื่อไฟล์ หรือคำคีย์เวิร์ดเปิดไฟล์จากคอลัมน์ C
+      try {
+        await ensureFileListLoaded();
+      } catch (e) {}
+
+      if (cmd.includes("รายชื่อไฟล์") || cmd.includes("มีไฟล์อะไรบ้าง") || cmd.includes("แสดงไฟล์") || cmd.includes("ดูไฟล์ทั้งหมด")) {
+        await openFileSelector(true);
+        return;
+      }
+
+      const matchedFile = findFileByKeywordsOrName(cmd);
+      if (matchedFile && (cmd.includes("เปิด") || cmd.includes("เลือก") || cmd.includes("ไฟล์") || cmd.length <= 24)) {
+        await loadFileById(matchedFile);
+        return;
+      }
+
       const foundTerm = glossaryData.find(g => g.term && cmd.toLowerCase().includes(g.term.toLowerCase()));
       if (foundTerm) {
         const ans = `${foundTerm.term} หมายถึง ${foundTerm.meaning}`;
@@ -837,10 +981,11 @@
         return;
       }
 
+      // ส่งให้ Gemini AI ตอบอย่างเป็นธรรมชาติ (รองรับคำถามทั่วไป และจับคู่คำใกล้เคียง)
       askGeminiAI(cmd);
     }
 
-    function startSingleListen() {
+    function startSingleListen(isAutoReopen = false) {
       if (!SpeechRecognition) {
         aiReplyText.style.display = "block";
         aiReplyText.textContent = "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียง แนะนำให้เปิดผ่าน Google Chrome";
@@ -853,16 +998,17 @@
         return;
       }
 
-      // ถ้ากำลังพูดอยู่ ให้หยุดพูดก่อนเริ่มฟัง
       if (isSpeakingNow && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
         isSpeakingNow = false;
       }
 
       if (isRecognizing) {
-        stopListeningNow();
+        if (!isAutoReopen) stopListeningNow();
         return;
       }
+
+      clearRestartTimer();
 
       recognition = new SpeechRecognition();
       recognition.lang = "th-TH";
@@ -872,20 +1018,20 @@
 
       recognition.onstart = () => {
         isRecognizing = true;
-        listenBtn.textContent = "กำลังฟัง... (แตะเพื่อยกเลิก)";
+        listenBtn.textContent = "กำลังฟัง... (แตะยกเลิก)";
         setMode("listening", "กำลังฟังเสียงอยู่...", "#22c55e");
       };
 
       recognition.onresult = (event) => {
         isRecognizing = false;
-        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        listenBtn.textContent = "เริ่มฟังเสียง";
         const transcript = event.results[0][0].transcript;
         handleVoiceCommand(transcript);
       };
 
       recognition.onerror = (event) => {
         isRecognizing = false;
-        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        listenBtn.textContent = "เริ่มฟังเสียง";
 
         if (event.error === "not-allowed" || event.error === "service-not-allowed") {
           aiReplyText.style.display = "block";
@@ -896,9 +1042,8 @@
           aiReplyText.textContent = "ไม่พบไมโครโฟน หรือไมโครโฟนกำลังถูกแอปอื่นใช้งานอยู่ค่ะ";
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         } else if (event.error === "no-speech") {
-          aiReplyText.style.display = "block";
-          aiReplyText.textContent = "ไม่ได้ยินเสียงพูด กดปุ่มฟังเสียงอีกครั้งเมื่อพร้อมพูดได้เลยค่ะ";
-          setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
+          // ไม่วนเปิดปิดซ้ำถี่ๆ หากไม่มีเสียงพูด ให้รอจนกว่าจะกดเริ่มฟังเสียงใหม่
+          setMode("idle", "ไม่ได้ยินเสียง (กดเริ่มฟังเสียงเมื่อพร้อม)", "#38bdf8");
         } else if (event.error !== "aborted") {
           aiReplyText.style.display = "block";
           aiReplyText.textContent = `แจ้งเตือนไมโครโฟน: ${event.error}`;
@@ -908,7 +1053,7 @@
 
       recognition.onend = () => {
         isRecognizing = false;
-        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        listenBtn.textContent = "เริ่มฟังเสียง";
         if (!isSpeakingNow && !isProcessingAI) {
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         }
@@ -918,7 +1063,7 @@
         recognition.start();
       } catch (e) {
         isRecognizing = false;
-        listenBtn.textContent = "กดเพื่อพูดกับ AI / สั่งงาน";
+        listenBtn.textContent = "เริ่มฟังเสียง";
         setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
     }
@@ -943,7 +1088,11 @@
     });
     document.getElementById("speakBtn").addEventListener("click", () => renderStep(true));
     document.getElementById("stopSpeakBtn").addEventListener("click", stopSpeaking);
-    listenBtn.addEventListener("click", startSingleListen);
+    listenBtn.addEventListener("click", () => startSingleListen(false));
+    autoLoopBtn.addEventListener("click", function () {
+      autoReopenAfterSpeak = !autoReopenAfterSpeak;
+      this.textContent = `ต่อไมค์อัตโนมัติ: ${autoReopenAfterSpeak ? "เปิด" : "ปิด"}`;
+    });
   </script>
 </body>
 </html>
