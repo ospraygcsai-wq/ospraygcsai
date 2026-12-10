@@ -67,8 +67,8 @@
     }
 
     .avatar-svg {
-      width: 118px;
-      height: 118px;
+      width: 112px;
+      height: 112px;
       display: block;
       animation: floatIdle 3.2s ease-in-out infinite;
     }
@@ -107,7 +107,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
       padding: 12px 14px;
-      max-height: 35dvh;
+      max-height: 40dvh;
       overflow-y: auto;
     }
 
@@ -130,6 +130,24 @@
       white-space: pre-line;
     }
 
+    .step-image {
+      width: 100%;
+      max-height: 165px;
+      object-fit: contain;
+      border-radius: 10px;
+      margin-top: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      cursor: zoom-in;
+    }
+
+    .zoom-hint {
+      font-size: 0.76rem;
+      color: #94a3b8;
+      margin-top: 4px;
+      text-align: right;
+    }
+
     .ai-reply {
       margin-top: 8px;
       padding: 8px 10px;
@@ -138,6 +156,7 @@
       border-left: 3px solid var(--speaking);
       font-size: 0.9rem;
       color: #f3e8ff;
+      white-space: pre-line;
     }
 
     .step-note {
@@ -236,6 +255,35 @@
       border-radius: 12px;
       font-size: 0.95rem;
     }
+
+    /* หน้าต่างขยายรูปเต็มจอ */
+    .lightbox-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 15, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px calc(16px + env(safe-area-inset-bottom));
+      gap: 12px;
+      z-index: 100;
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 78dvh;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .lightbox-caption {
+      font-size: 0.9rem;
+      color: #e2e8f0;
+      text-align: center;
+      max-width: 520px;
+    }
   </style>
 </head>
 <body class="idle">
@@ -271,6 +319,8 @@
     <div class="section-tag" id="sectionText">โฟลเดอร์: Work_process</div>
     <div class="step-title" id="titleText">กด "เลือกไฟล์ขั้นตอน" เพื่อดูรายการไฟล์</div>
     <div class="step-detail" id="detailText">สามารถแตะเลือกชื่อไฟล์ หรือพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้ทันทีค่ะ</div>
+    <img class="step-image" id="stepImage" alt="ภาพประกอบขั้นตอน" style="display:none;" title="แตะเพื่อดูภาพเต็มจอ" />
+    <div class="zoom-hint" id="zoomHint" style="display:none;">แตะที่รูปเพื่อขยายเต็มจอ</div>
     <div class="step-note" id="noteText" style="display:none;"></div>
     <div class="ai-reply" id="aiReplyText" style="display:none;"></div>
   </div>
@@ -284,7 +334,6 @@
     <button class="full" id="listenBtn">เริ่มฟังเสียง</button>
   </div>
 
-  <!-- หน้าต่างแสดงรายชื่อไฟล์ทั้งหมดใน Work_process -->
   <div class="modal-backdrop" id="fileModal">
     <div class="modal-box">
       <div class="modal-title">เลือกไฟล์ในโฟลเดอร์ Work_process</div>
@@ -292,6 +341,13 @@
       <div class="file-list" id="fileListContainer"></div>
       <button class="secondary" id="closeModalBtn">ปิดหน้าต่าง</button>
     </div>
+  </div>
+
+  <!-- หน้าต่างแสดงรูปภาพเต็มจอ -->
+  <div class="lightbox-backdrop" id="lightboxModal">
+    <img class="lightbox-img" id="lightboxImg" alt="ภาพขยายเต็มจอ" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+    <button class="secondary" id="closeLightboxBtn">✕ ปิดภาพเต็มจอ</button>
   </div>
 
   <script>
@@ -306,13 +362,18 @@
     const sectionText = document.getElementById("sectionText");
     const titleText = document.getElementById("titleText");
     const detailText = document.getElementById("detailText");
+    const stepImage = document.getElementById("stepImage");
+    const zoomHint = document.getElementById("zoomHint");
     const noteText = document.getElementById("noteText");
     const aiReplyText = document.getElementById("aiReplyText");
     const listenBtn = document.getElementById("listenBtn");
     const fileModal = document.getElementById("fileModal");
     const fileListContainer = document.getElementById("fileListContainer");
+    const lightboxModal = document.getElementById("lightboxModal");
+    const lightboxImg = document.getElementById("lightboxImg");
+    const lightboxCaption = document.getElementById("lightboxCaption");
 
-    let availableFiles = []; // เก็บ [{ id, name }, ...]
+    let availableFiles = [];
     let currentFileName = "";
     let stepsData = [];
     let glossaryData = [];
@@ -327,6 +388,18 @@
       statusDot.style.background = color;
       statusDot.style.boxShadow = `0 0 12px ${color}`;
       antennaTip.setAttribute("fill", color);
+    }
+
+    function openLightbox() {
+      if (!stepImage.src || stepImage.style.display === "none") return;
+      lightboxImg.src = stepImage.src;
+      lightboxCaption.textContent = titleText.textContent || "ภาพประกอบขั้นตอน";
+      lightboxModal.style.display = "flex";
+    }
+
+    function closeLightbox() {
+      lightboxModal.style.display = "none";
+      lightboxImg.removeAttribute("src");
     }
 
     function stopSpeaking() {
@@ -380,6 +453,16 @@
       detailText.textContent = item.detail || "-";
       aiReplyText.style.display = "none";
 
+      if (item.image) {
+        stepImage.src = item.image;
+        stepImage.style.display = "block";
+        zoomHint.style.display = "block";
+      } else {
+        stepImage.removeAttribute("src");
+        stepImage.style.display = "none";
+        zoomHint.style.display = "none";
+      }
+
       if (item.note) {
         noteText.style.display = "block";
         noteText.textContent = `หมายเหตุ: ${item.note}`;
@@ -393,7 +476,6 @@
       }
     }
 
-    // ดึงรายชื่อไฟล์ทั้งหมดในโฟลเดอร์ Work_process
     async function openFileSelector(autoReadList = false) {
       setMode("thinking", "กำลังดึงรายชื่อไฟล์ใน Work_process...", "#f59e0b");
       try {
@@ -439,7 +521,6 @@
       }
     }
 
-    // โหลดขั้นตอนจากไฟล์ที่เลือกด้วย fileId
     async function loadFileById(fileObj) {
       fileModal.style.display = "none";
       setMode("thinking", `กำลังโหลด "${fileObj.name}"...`, "#f59e0b");
@@ -472,19 +553,16 @@
       }
     }
 
-    // หาไฟล์ที่ตรงกับคำพูด (รองรับทั้งพูดชื่อไฟล์บางส่วน หรือ "ไฟล์ที่ 1", "ไฟล์ที่ 2")
     function findFileFromSpeech(cmd) {
       if (!availableFiles.length) return null;
       const lowerCmd = cmd.toLowerCase().replace(/\s+/g, "");
 
-      // 1. ตรวจจับหมายเลขไฟล์ เช่น "ไฟล์ที่ 1", "ไฟล์ 2", "อันที่ 1"
       const numMatch = cmd.match(/(?:ไฟล์|อัน|ข้อ|รายการ)(?:ที่)?\s*(\d+)/);
       if (numMatch) {
         const idx = parseInt(numMatch[1], 10) - 1;
         if (availableFiles[idx]) return availableFiles[idx];
       }
 
-      // 2. ตรวจจับชื่อไฟล์ (ตัดคำสั่งนำหน้าออกก่อนเทียบ)
       const cleaned = lowerCmd.replace(/^(เปิดไฟล์|เลือกไฟล์|เปิด|เลือก|โหลดไฟล์|โหลด)/, "");
       if (cleaned.length >= 2) {
         const exactOrSub = availableFiles.find(f => {
@@ -527,19 +605,26 @@
     async function handleVoiceCommand(text) {
       const cmd = text.trim();
 
-      // 1. คำสั่งหยุดพูด
       if (cmd.includes("หยุดพูด") || cmd === "หยุด" || cmd.includes("เงียบ")) {
         stopSpeaking();
         return;
       }
 
-      // 2. คำสั่งขอดูรายชื่อไฟล์
+      if (cmd.includes("ปิดรูป") || cmd.includes("ย่อรูป")) {
+        closeLightbox();
+        return;
+      }
+
+      if (cmd.includes("ขยายรูป") || cmd.includes("ดูรูปเต็มจอ")) {
+        openLightbox();
+        return;
+      }
+
       if (cmd.includes("เลือกไฟล์") || cmd.includes("รายชื่อไฟล์") || cmd.includes("มีไฟล์อะไรบ้าง") || cmd.includes("ดูไฟล์")) {
         await openFileSelector(true);
         return;
       }
 
-      // 3. พูดชื่อไฟล์เพื่อเปิดทันที (ถ้ายังไม่เคยโหลดรายชื่อไฟล์ จะดึงรายชื่อมาเทียบให้อัตโนมัติ)
       if (cmd.startsWith("เปิด") || cmd.startsWith("เลือก") || cmd.startsWith("โหลด") || fileModal.style.display === "flex") {
         if (availableFiles.length === 0) {
           try {
@@ -561,7 +646,6 @@
         }
       }
 
-      // 4. คำสั่งเลื่อนขั้นตอน
       if (cmd.includes("ถัดไป") || cmd.includes("เสร็จ") || cmd.includes("ไปต่อ")) {
         if (currentIndex < stepsData.length - 1) {
           currentIndex++;
@@ -587,7 +671,6 @@
         return;
       }
 
-      // 5. ค้นหาคำศัพท์ในไฟล์ปัจจุบัน
       const foundTerm = glossaryData.find(g => g.term && cmd.toLowerCase().includes(g.term.toLowerCase()));
       if (foundTerm) {
         const ans = `${foundTerm.term} หมายถึง ${foundTerm.meaning}`;
@@ -597,7 +680,6 @@
         return;
       }
 
-      // 6. คำถามทั่วไปส่งไปคุยกับ Gemini AI
       askGeminiAI(cmd);
     }
 
@@ -654,6 +736,12 @@
         recognition.start();
       } catch (e) {}
     }
+
+    stepImage.addEventListener("click", openLightbox);
+    document.getElementById("closeLightboxBtn").addEventListener("click", closeLightbox);
+    lightboxModal.addEventListener("click", (e) => {
+      if (e.target === lightboxModal) closeLightbox();
+    });
 
     document.getElementById("loadBtn").addEventListener("click", () => openFileSelector(false));
     document.getElementById("closeModalBtn").addEventListener("click", () => { fileModal.style.display = "none"; });
