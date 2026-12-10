@@ -32,50 +32,58 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 14px calc(22px + env(safe-area-inset-bottom));
+      padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
       gap: 8px;
     }
 
     .top-bar {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .status-badge {
-      padding: 6px 12px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       font-weight: 600;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .dot {
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 50%;
       background: var(--accent);
       box-shadow: 0 0 12px var(--accent);
     }
 
+    .avatar-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     .avatar-svg {
-      width: 112px;
-      height: 112px;
+      width: 84px;
+      height: 84px;
       display: block;
       animation: floatIdle 3.2s ease-in-out infinite;
     }
 
     @keyframes floatIdle {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-5px); }
+      50% { transform: translateY(-4px); }
     }
 
     .eye {
@@ -100,44 +108,50 @@
       100% { transform: scaleY(1.35); }
     }
 
+    /* ขยายพื้นที่แสดงรายละเอียดขั้นตอนให้กว้างและสูงขึ้น */
     .panel {
       width: 100%;
-      max-width: 520px;
-      background: rgba(19, 28, 54, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      max-width: 540px;
+      flex: 1 1 auto;
+      min-height: 36dvh;
+      max-height: 56dvh;
+      background: rgba(19, 28, 54, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
-      padding: 12px 14px;
-      max-height: 40dvh;
+      padding: 13px 15px;
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
     .section-tag {
       font-size: 0.78rem;
       color: var(--accent);
       font-weight: 700;
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .step-title {
-      font-size: 1.05rem;
+      font-size: 1.08rem;
       font-weight: 700;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
+      line-height: 1.35;
     }
 
     .step-detail {
-      font-size: 0.92rem;
-      line-height: 1.45;
+      font-size: 0.96rem;
+      line-height: 1.55;
       white-space: pre-line;
+      color: #f1f5f9;
     }
 
     .step-image {
       width: 100%;
-      max-height: 165px;
+      max-height: 195px;
       object-fit: contain;
       border-radius: 10px;
-      margin-top: 8px;
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-top: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.4);
       cursor: zoom-in;
     }
 
@@ -149,37 +163,39 @@
     }
 
     .ai-reply {
-      margin-top: 8px;
-      padding: 8px 10px;
+      margin-top: 9px;
+      padding: 9px 11px;
       border-radius: 10px;
       background: rgba(168, 85, 247, 0.16);
       border-left: 3px solid var(--speaking);
-      font-size: 0.9rem;
+      font-size: 0.92rem;
+      line-height: 1.45;
       color: #f3e8ff;
       white-space: pre-line;
     }
 
     .step-note {
-      margin-top: 7px;
-      padding: 7px 10px;
+      margin-top: 8px;
+      padding: 8px 11px;
       border-radius: 10px;
-      background: rgba(245, 158, 11, 0.14);
+      background: rgba(245, 158, 11, 0.15);
       border-left: 3px solid var(--thinking);
-      font-size: 0.85rem;
+      font-size: 0.88rem;
+      line-height: 1.4;
       color: #fde68a;
     }
 
     .controls {
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 7px;
       flex-shrink: 0;
     }
 
     button {
-      padding: 11px 10px;
+      padding: 10px 10px;
       border: none;
       border-radius: 12px;
       font-size: 0.88rem;
@@ -207,7 +223,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 18, 0.84);
+      background: rgba(5, 8, 18, 0.86);
       display: none;
       align-items: center;
       justify-content: center;
@@ -256,33 +272,73 @@
       font-size: 0.95rem;
     }
 
-    /* หน้าต่างขยายรูปเต็มจอ */
+    /* หน้าต่างดูรูปเต็มจอ รองรับถ่างนิ้วซูม + ลากเลื่อน */
     .lightbox-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(3, 6, 15, 0.95);
+      background: rgba(3, 6, 15, 0.96);
       display: none;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 16px calc(16px + env(safe-area-inset-bottom));
-      gap: 12px;
+      justify-content: space-between;
+      padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+      gap: 10px;
       z-index: 100;
+      user-select: none;
+    }
+
+    .lightbox-header {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 102;
+    }
+
+    .zoom-badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .lightbox-viewport {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+      position: relative;
     }
 
     .lightbox-img {
       max-width: 100%;
-      max-height: 78dvh;
+      max-height: 100%;
       object-fit: contain;
-      border-radius: 12px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      border-radius: 10px;
+      transform-origin: center center;
+      transition: transform 0.06s ease-out;
+      pointer-events: none;
+    }
+
+    .lightbox-footer {
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 102;
     }
 
     .lightbox-caption {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #e2e8f0;
       text-align: center;
-      max-width: 520px;
     }
   </style>
 </head>
@@ -295,7 +351,7 @@
     <div class="status-badge" id="stepCounter">ขั้นตอน: 0 / 0</div>
   </div>
 
-  <div id="avatarStage">
+  <div class="avatar-wrap" id="avatarStage">
     <svg class="avatar-svg" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
       <line x1="120" y1="24" x2="120" y2="54" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" />
       <circle id="antennaTip" cx="120" cy="20" r="10" fill="#38bdf8" />
@@ -320,7 +376,7 @@
     <div class="step-title" id="titleText">กด "เลือกไฟล์ขั้นตอน" เพื่อดูรายการไฟล์</div>
     <div class="step-detail" id="detailText">สามารถแตะเลือกชื่อไฟล์ หรือพูดชื่อไฟล์ / "ไฟล์ที่ 1" ได้ทันทีค่ะ</div>
     <img class="step-image" id="stepImage" alt="ภาพประกอบขั้นตอน" style="display:none;" title="แตะเพื่อดูภาพเต็มจอ" />
-    <div class="zoom-hint" id="zoomHint" style="display:none;">แตะที่รูปเพื่อขยายเต็มจอ</div>
+    <div class="zoom-hint" id="zoomHint" style="display:none;">แตะที่รูปเพื่อขยาย และใช้นิ้วถ่างซูมได้</div>
     <div class="step-note" id="noteText" style="display:none;"></div>
     <div class="ai-reply" id="aiReplyText" style="display:none;"></div>
   </div>
@@ -343,11 +399,19 @@
     </div>
   </div>
 
-  <!-- หน้าต่างแสดงรูปภาพเต็มจอ -->
+  <!-- หน้าต่างดูรูปภาพเต็มจอ (รองรับ Pinch-to-Zoom 2 นิ้ว + ลากเลื่อน) -->
   <div class="lightbox-backdrop" id="lightboxModal">
-    <img class="lightbox-img" id="lightboxImg" alt="ภาพขยายเต็มจอ" />
-    <div class="lightbox-caption" id="lightboxCaption"></div>
-    <button class="secondary" id="closeLightboxBtn">✕ ปิดภาพเต็มจอ</button>
+    <div class="lightbox-header">
+      <span class="zoom-badge" id="zoomLevelBadge">1.0x</span>
+      <button class="secondary" id="resetZoomBtn" style="padding:7px 12px; font-size:0.82rem;">รีเซ็ตขนาด</button>
+    </div>
+    <div class="lightbox-viewport" id="lightboxViewport">
+      <img class="lightbox-img" id="lightboxImg" alt="ภาพขยายเต็มจอ" />
+    </div>
+    <div class="lightbox-footer">
+      <div class="lightbox-caption" id="lightboxCaption">ใช้นิ้วถ่างเข้า-ออกเพื่อซูม หรือลากเพื่อเลื่อนดู</div>
+      <button class="danger" id="closeLightboxBtn">✕ ปิดภาพเต็มจอ</button>
+    </div>
   </div>
 
   <script>
@@ -369,17 +433,118 @@
     const listenBtn = document.getElementById("listenBtn");
     const fileModal = document.getElementById("fileModal");
     const fileListContainer = document.getElementById("fileListContainer");
+
     const lightboxModal = document.getElementById("lightboxModal");
+    const lightboxViewport = document.getElementById("lightboxViewport");
     const lightboxImg = document.getElementById("lightboxImg");
     const lightboxCaption = document.getElementById("lightboxCaption");
+    const zoomLevelBadge = document.getElementById("zoomLevelBadge");
 
     let availableFiles = [];
     let currentFileName = "";
     let stepsData = [];
     let glossaryData = [];
     let currentIndex = 0;
+
+    // ตัวแปรควบคุมการรู้จำเสียงให้เสถียรบน Android
     let recognition = null;
     let keepListening = false;
+    let isRecognizing = false;
+    let isSpeakingNow = false;
+    let isProcessingAI = false;
+    let restartTimer = null;
+
+    // ตัวแปรควบคุม Pinch-to-Zoom และ Pan
+    let scale = 1;
+    let posX = 0;
+    let posY = 0;
+    let initialPinchDist = null;
+    let initialScale = 1;
+    let lastPanX = null;
+    let lastPanY = null;
+    let lastTapTime = 0;
+
+    function applyTransform() {
+      lightboxImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+      zoomLevelBadge.textContent = `${scale.toFixed(1)}x`;
+    }
+
+    function resetZoom() {
+      scale = 1;
+      posX = 0;
+      posY = 0;
+      applyTransform();
+    }
+
+    function openLightbox() {
+      if (!stepImage.src || stepImage.style.display === "none") return;
+      resetZoom();
+      lightboxImg.src = stepImage.src;
+      lightboxCaption.textContent = titleText.textContent || "ภาพประกอบขั้นตอน";
+      lightboxModal.style.display = "flex";
+    }
+
+    function closeLightbox() {
+      lightboxModal.style.display = "none";
+      lightboxImg.removeAttribute("src");
+      resetZoom();
+    }
+
+    function getTouchDistance(t1, t2) {
+      const dx = t1.clientX - t2.clientX;
+      const dy = t1.clientY - t2.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    lightboxViewport.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+        initialScale = scale;
+        lastPanX = null;
+        lastPanY = null;
+      } else if (e.touches.length === 1) {
+        const now = Date.now();
+        if (now - lastTapTime < 280) {
+          if (scale > 1) {
+            resetZoom();
+          } else {
+            scale = 2.2;
+            applyTransform();
+          }
+        }
+        lastTapTime = now;
+        lastPanX = e.touches[0].clientX - posX;
+        lastPanY = e.touches[0].clientY - posY;
+      }
+    }, { passive: false });
+
+    lightboxViewport.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      if (e.touches.length === 2 && initialPinchDist) {
+        const dist = getTouchDistance(e.touches[0], e.touches[1]);
+        const nextScale = Math.min(4, Math.max(1, initialScale * (dist / initialPinchDist)));
+        scale = nextScale;
+        if (scale === 1) {
+          posX = 0;
+          posY = 0;
+        }
+        applyTransform();
+      } else if (e.touches.length === 1 && scale > 1 && lastPanX !== null) {
+        posX = e.touches[0].clientX - lastPanX;
+        posY = e.touches[0].clientY - lastPanY;
+        applyTransform();
+      }
+    }, { passive: false });
+
+    lightboxViewport.addEventListener("touchend", (e) => {
+      if (e.touches.length < 2) {
+        initialPinchDist = null;
+      }
+      if (e.touches.length === 0) {
+        lastPanX = null;
+        lastPanY = null;
+      }
+    });
 
     function setMode(mode, label, color) {
       document.body.className = mode;
@@ -390,24 +555,28 @@
       antennaTip.setAttribute("fill", color);
     }
 
-    function openLightbox() {
-      if (!stepImage.src || stepImage.style.display === "none") return;
-      lightboxImg.src = stepImage.src;
-      lightboxCaption.textContent = titleText.textContent || "ภาพประกอบขั้นตอน";
-      lightboxModal.style.display = "flex";
+    function clearRestartTimer() {
+      if (restartTimer) {
+        clearTimeout(restartTimer);
+        restartTimer = null;
+      }
     }
 
-    function closeLightbox() {
-      lightboxModal.style.display = "none";
-      lightboxImg.removeAttribute("src");
+    function scheduleRecognitionRestart(delayMs = 350) {
+      clearRestartTimer();
+      if (!keepListening || isSpeakingNow || isProcessingAI || isRecognizing) return;
+      restartTimer = setTimeout(() => {
+        startRecognition();
+      }, delayMs);
     }
 
     function stopSpeaking() {
+      isSpeakingNow = false;
       if ("speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
       if (keepListening) {
-        startRecognition();
+        scheduleRecognitionRestart(250);
       } else {
         setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
@@ -415,31 +584,46 @@
 
     function stopListeningMode() {
       keepListening = false;
+      clearRestartTimer();
       listenBtn.textContent = "เริ่มฟังเสียง";
       if (recognition) {
-        try { recognition.stop(); } catch (e) {}
+        try { recognition.abort(); } catch (e) {}
       }
+      isRecognizing = false;
       setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
     }
 
     function speakText(text) {
       if (!("speechSynthesis" in window) || !text) return;
+      clearRestartTimer();
       window.speechSynthesis.cancel();
+      isSpeakingNow = true;
+
+      if (recognition && isRecognizing) {
+        try { recognition.abort(); } catch (e) {}
+        isRecognizing = false;
+      }
+
       const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "th-TH";
       utter.rate = 1.0;
 
       utter.onstart = () => {
+        isSpeakingNow = true;
         setMode("speaking", "กำลังพูด...", "#a855f7");
       };
 
-      utter.onend = () => {
-        if (keepListening) {
-          startRecognition();
-        } else {
+      const finishSpeech = () => {
+        isSpeakingNow = false;
+        if (keepListening && !isProcessingAI) {
+          scheduleRecognitionRestart(350);
+        } else if (!isProcessingAI) {
           setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
         }
       };
+
+      utter.onend = finishSpeech;
+      utter.onerror = finishSpeech;
 
       window.speechSynthesis.speak(utter);
     }
@@ -477,7 +661,7 @@
     }
 
     async function openFileSelector(autoReadList = false) {
-      setMode("thinking", "กำลังดึงรายชื่อไฟล์ใน Work_process...", "#f59e0b");
+      setMode("thinking", "กำลังดึงรายชื่อไฟล์...", "#f59e0b");
       try {
         const res = await fetch(`${APPS_SCRIPT_URL}?action=list`);
         const data = await res.json();
@@ -576,9 +760,11 @@
     }
 
     async function askGeminiAI(userText) {
+      isProcessingAI = true;
+      clearRestartTimer();
       setMode("thinking", "AI กำลังคิดคำตอบ...", "#f59e0b");
       aiReplyText.style.display = "block";
-      aiReplyText.textContent = `คุณพูดว่า: "${userText}"\nกำลังรอคำตอบจาก AI...`;
+      aiReplyText.textContent = `คุณ: "${userText}"\nAI: กำลังคิดคำตอบ...`;
 
       const currentStep = stepsData[currentIndex];
       const contextStr = currentStep
@@ -594,16 +780,22 @@
         const data = await res.json();
         const reply = data.reply || "ไม่ได้รับคำตอบจาก AI";
         aiReplyText.textContent = `คุณ: "${userText}"\nAI: ${reply}`;
+        isProcessingAI = false;
         speakText(reply);
       } catch (err) {
-        aiReplyText.textContent = `คุยกับ AI ไม่สำเร็จ: ${err.message}`;
-        if (keepListening) startRecognition();
+        aiReplyText.textContent = `คุณ: "${userText}"\nAI: คุยกับ AI ไม่สำเร็จ (${err.message})`;
+        isProcessingAI = false;
+        if (keepListening) scheduleRecognitionRestart(400);
         else setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
       }
     }
 
     async function handleVoiceCommand(text) {
       const cmd = text.trim();
+      if (!cmd) {
+        if (keepListening) scheduleRecognitionRestart(350);
+        return;
+      }
 
       if (cmd.includes("หยุดพูด") || cmd === "หยุด" || cmd.includes("เงียบ")) {
         stopSpeaking();
@@ -685,16 +877,20 @@
 
     function startRecognition() {
       if (!SpeechRecognition) {
-        detailText.textContent = "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียง แนะนำให้เปิดผ่าน Google Chrome";
+        aiReplyText.style.display = "block";
+        aiReplyText.textContent = "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียง แนะนำให้เปิดผ่าน Google Chrome";
         stopListeningMode();
         return;
       }
 
       if (!window.isSecureContext) {
-        detailText.textContent = "ไมโครโฟนถูกบล็อกเพราะไม่ได้เปิดผ่าน HTTPS กรุณาเปิดผ่านลิงก์ GitHub Pages ค่ะ";
+        aiReplyText.style.display = "block";
+        aiReplyText.textContent = "ไมโครโฟนถูกบล็อกเพราะไม่ได้เปิดผ่าน HTTPS กรุณาเปิดผ่านลิงก์ GitHub Pages ค่ะ";
         stopListeningMode();
         return;
       }
+
+      if (isRecognizing || isSpeakingNow || isProcessingAI || !keepListening) return;
 
       if (!recognition) {
         recognition = new SpeechRecognition();
@@ -703,30 +899,41 @@
         recognition.continuous = false;
 
         recognition.onstart = () => {
+          isRecognizing = true;
           setMode("listening", "กำลังฟังเสียงอยู่...", "#22c55e");
         };
 
         recognition.onresult = (event) => {
+          isRecognizing = false;
           const transcript = event.results[0][0].transcript;
           handleVoiceCommand(transcript);
         };
 
         recognition.onerror = (event) => {
+          isRecognizing = false;
           if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-            detailText.textContent = "ไม่ได้รับอนุญาตใช้ไมโครโฟน กรุณาเปิดสิทธิ์ไมค์ใน Chrome > Site settings > Microphone ค่ะ";
+            aiReplyText.style.display = "block";
+            aiReplyText.textContent = "ไม่ได้รับอนุญาตใช้ไมโครโฟน กรุณาเปิดสิทธิ์ไมค์ใน Chrome > Site settings > Microphone ค่ะ";
             stopListeningMode();
           } else if (event.error === "audio-capture") {
-            detailText.textContent = "ไม่พบไมโครโฟน หรือไมโครโฟนกำลังถูกแอปอื่นใช้งานอยู่ค่ะ";
+            aiReplyText.style.display = "block";
+            aiReplyText.textContent = "ไม่พบไมโครโฟน หรือไมโครโฟนกำลังถูกแอปอื่นใช้งานอยู่ค่ะ";
             stopListeningMode();
-          } else if (event.error !== "no-speech") {
-            detailText.textContent = `แจ้งเตือนไมโครโฟน: ${event.error}`;
+          } else if (event.error === "no-speech" || event.error === "aborted" || event.error === "network") {
+            if (keepListening && !isSpeakingNow && !isProcessingAI) {
+              scheduleRecognitionRestart(450);
+            }
+          } else {
+            aiReplyText.style.display = "block";
+            aiReplyText.textContent = `แจ้งเตือนไมโครโฟน: ${event.error}`;
           }
         };
 
         recognition.onend = () => {
-          if (keepListening && document.body.className === "listening") {
-            try { recognition.start(); } catch (e) {}
-          } else if (!keepListening) {
+          isRecognizing = false;
+          if (keepListening && !isSpeakingNow && !isProcessingAI) {
+            scheduleRecognitionRestart(450);
+          } else if (!keepListening && !isSpeakingNow && !isProcessingAI) {
             setMode("idle", "พร้อมรับคำสั่ง (Standby)", "#38bdf8");
           }
         };
@@ -734,14 +941,15 @@
 
       try {
         recognition.start();
-      } catch (e) {}
+      } catch (e) {
+        isRecognizing = false;
+        scheduleRecognitionRestart(500);
+      }
     }
 
     stepImage.addEventListener("click", openLightbox);
+    document.getElementById("resetZoomBtn").addEventListener("click", resetZoom);
     document.getElementById("closeLightboxBtn").addEventListener("click", closeLightbox);
-    lightboxModal.addEventListener("click", (e) => {
-      if (e.target === lightboxModal) closeLightbox();
-    });
 
     document.getElementById("loadBtn").addEventListener("click", () => openFileSelector(false));
     document.getElementById("closeModalBtn").addEventListener("click", () => { fileModal.style.display = "none"; });
